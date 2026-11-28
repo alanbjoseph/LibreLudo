@@ -309,10 +309,10 @@ export function renderDiceFace(svgEl, value, accentHex = '#38bdf8') {
   if (!value || !DICE_PIPS[value]) {
     const text = createSvgElement('text', {
       x: 32,
-      y: 41,
+      y: 42,
       'text-anchor': 'middle',
-      fill: '#334155',
-      'font-size': 26,
+      fill: accentHex,
+      'font-size': 28,
       'font-weight': 800,
     });
     text.textContent = '?';

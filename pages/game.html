@@ -14,7 +14,7 @@
       <div class="topbar-left">
         <a href="../index.html" class="btn btn-ghost btn-sm" id="back-home-btn">&larr; Home</a>
         <span class="mode-pill" id="match-mode-label">Pass &amp; Play</span>
-        <button type="button" class="btn btn-ghost btn-sm hidden" id="copy-room-btn">Copy Invite</button>
+        <button type="button" class="btn btn-ghost btn-sm hidden" id="copy-room-btn">Share</button>
       </div>
       <div class="topbar-actions">
         <button type="button" class="btn btn-ghost btn-sm" id="sound-toggle-btn" aria-pressed="true">Sound: On</button>
@@ -23,7 +23,13 @@
       </div>
     </header>
 
-    <main class="game-layout">
+    <main class="playground" aria-label="Ludo Playground">
+      <!-- Top two corner player badges (above Red top-left & Green top-right yards) -->
+      <div class="corners-row corners-top">
+        <div class="corner-slot" id="corner-red"></div>
+        <div class="corner-slot" id="corner-green"></div>
+      </div>
+
       <section class="board-stage" aria-label="Ludo Game Board">
         <div id="event-toast" class="event-toast hidden" role="status" aria-live="polite"></div>
         <div class="board-wrapper">
@@ -36,48 +42,21 @@
         </div>
       </section>
 
-      <aside class="hud-panel" aria-label="Match Controls and Players">
-        <section class="card dice-dock" aria-live="polite">
-          <div class="turn-header">
-            <div class="turn-player-row">
-              <span class="turn-dot" id="turn-colour-dot"></span>
-              <div>
-                <div class="turn-title" id="turn-player-name">Red's Turn</div>
-                <div class="turn-subtitle" id="turn-instruction">Roll the dice to begin</div>
-              </div>
-            </div>
-            <div class="streak-pill hidden" id="six-streak-pill">6s: 0/3</div>
-          </div>
-
-          <div class="timer-row hidden" id="turn-timer-row">
-            <div class="timer-track" aria-hidden="true">
-              <div class="timer-fill" id="turn-timer-fill"></div>
-            </div>
-            <span class="timer-text" id="turn-timer-text">30s</span>
-          </div>
-
-          <div class="dice-controls">
-            <button type="button" class="dice-btn" id="roll-dice-btn" aria-label="Roll Dice">
-              <svg id="dice-svg" class="dice-svg" viewBox="0 0 64 64" aria-hidden="true"></svg>
-              <span class="dice-btn-label" id="dice-btn-label">Roll Dice</span>
-            </button>
-            <div class="dice-meta">
-              <div class="dice-readout" id="dice-readout">Ready</div>
-              <div class="dice-hint" id="dice-hint">Press Space or tap die</div>
-            </div>
-          </div>
-        </section>
-
-        <section class="card players-card" aria-label="Players and Standings">
-          <h2 class="section-heading">Players</h2>
-          <div id="players-panel" class="players-grid"></div>
-        </section>
-
-        <section class="card log-card" aria-label="Recent Moves">
-          <h2 class="section-heading">Match Log</h2>
-          <ul id="event-log" class="event-log"></ul>
-        </section>
-      </aside>
+      <!-- Bottom two corner player badges flanking the centered die -->
+      <div class="corners-row corners-bottom">
+        <div class="corner-slot" id="corner-blue"></div>
+        <div class="dice-center-slot">
+          <button
+            type="button"
+            class="dice-btn is-turn-active is-clickable"
+            id="roll-dice-btn"
+            aria-label="Roll Dice"
+          >
+            <svg id="dice-svg" class="dice-svg" viewBox="0 0 64 64" aria-hidden="true"></svg>
+          </button>
+        </div>
+        <div class="corner-slot" id="corner-yellow"></div>
+      </div>
     </main>
   </div>
 

@@ -1,4 +1,5 @@
 import {
+  COLOURS,
   COLOUR_META,
   FINISH_PROGRESS,
   MAX_MISSED_TURNS,
@@ -89,18 +90,6 @@ function createMatchPresenter() {
     boardSvg: document.getElementById('ludo-board'),
     diceSvg: document.getElementById('dice-svg'),
     rollDiceBtn: document.getElementById('roll-dice-btn'),
-    diceBtnLabel: document.getElementById('dice-btn-label'),
-    diceReadout: document.getElementById('dice-readout'),
-    diceHint: document.getElementById('dice-hint'),
-    turnColourDot: document.getElementById('turn-colour-dot'),
-    turnPlayerName: document.getElementById('turn-player-name'),
-    turnInstruction: document.getElementById('turn-instruction'),
-    sixStreakPill: document.getElementById('six-streak-pill'),
-    timerRow: document.getElementById('turn-timer-row'),
-    timerFill: document.getElementById('turn-timer-fill'),
-    timerText: document.getElementById('turn-timer-text'),
-    playersPanel: document.getElementById('players-panel'),
-    eventLog: document.getElementById('event-log'),
     eventToast: document.getElementById('event-toast'),
     soundToggleBtn: document.getElementById('sound-toggle-btn'),
     restartGameBtn: document.getElementById('restart-game-btn'),
@@ -110,6 +99,12 @@ function createMatchPresenter() {
     podiumList: document.getElementById('podium-list'),
     playAgainBtn: document.getElementById('play-again-btn'),
     rulesModal: document.getElementById('rules-modal'),
+    corners: {
+      red: document.getElementById('corner-red'),
+      green: document.getElementById('corner-green'),
+      yellow: document.getElementById('corner-yellow'),
+      blue: document.getElementById('corner-blue'),
+    },
   };
 
   renderBoard(dom.boardSvg);
@@ -130,102 +125,146 @@ function createMatchPresenter() {
     clearTimeout(toastTimeoutId);
     toastTimeoutId = setTimeout(() => {
       dom.eventToast.classList.add('hidden');
-    }, 2400);
+    }, 2200);
   }
 
   function updateTimerBar(state, secondsLeft) {
-    if (!state?.timerEnabled || state.status !== 'playing') {
-      dom.timerRow.classList.add('hidden');
+    const activeTimerFill = document.getElementById('active-corner-timer-fill');
+    const activeTimerLabel = document.getElementById('active-corner-timer-text');
+    if (!activeTimerFill || !state?.timerEnabled || state.status !== 'playing') {
       return;
     }
 
-    dom.timerRow.classList.remove('hidden');
     const clamped = Math.max(0, secondsLeft);
     const ratio = clamped / state.turnDurationSeconds;
-    dom.timerFill.style.width = `${(ratio * 100).toFixed(1)}%`;
-    dom.timerFill.classList.toggle('warn', clamped <= 10 && clamped > 5);
-    dom.timerFill.classList.toggle('danger', clamped <= 5);
-    dom.timerText.textContent = `${clamped}s`;
+    activeTimerFill.style.width = `${(ratio * 100).toFixed(1)}%`;
+    activeTimerFill.classList.toggle('warn', clamped <= 10 && clamped > 5);
+    activeTimerFill.classList.toggle('danger', clamped <= 5);
+
+    if (activeTimerLabel) {
+      activeTimerLabel.textContent = `${clamped}s`;
+      activeTimerLabel.classList.toggle('warn', clamped <= 10 && clamped > 5);
+      activeTimerLabel.classList.toggle('danger', clamped <= 5);
+    }
   }
 
-  function renderPlayers(state, { myUserId = null, onlineUserIds = null } = {}) {
+  function renderCornerCards(state, { myUserId = null, onlineUserIds = null, secondsLeft } = {}) {
     const activePlayer = getCurrentPlayer(state);
-    dom.playersPanel.innerHTML = '';
+    const playersByColour = new Map(state.players.map((p) => [p.colour, p]));
 
-    for (const player of state.players) {
-      const card = document.createElement('div');
+    for (const colour of COLOURS) {
+      const slot = dom.corners[colour];
+      if (!slot) continue;
+
+      const player = playersByColour.get(colour);
+      if (!player) {
+        slot.className = 'corner-slot empty';
+        slot.innerHTML = '';
+        continue;
+      }
+
+      slot.className = 'corner-slot';
+      slot.innerHTML = '';
+
+      const meta = COLOUR_META[colour];
       const isActive = state.status === 'playing' && activePlayer.id === player.id;
-      card.className = `player-card${isActive ? ' active' : ''}${player.forfeited ? ' forfeited' : ''}`;
 
-      const left = document.createElement('div');
-      left.className = 'player-card-left';
+      const card = document.createElement('div');
+      card.className = `corner-card${isActive ? ' active' : ''}${player.forfeited ? ' forfeited' : ''}`;
+      card.style.setProperty('--corner-accent', meta.hex);
+
+      const topLine = document.createElement('div');
+      topLine.className = 'corner-top-line';
+
+      const identity = document.createElement('div');
+      identity.className = 'corner-identity';
 
       const dot = document.createElement('span');
-      dot.className = `colour-dot bg-${player.colour}`;
+      dot.className = `colour-dot bg-${colour}`;
 
-      const textBox = document.createElement('div');
-      const nameEl = document.createElement('div');
-      nameEl.className = 'player-card-name';
+      const nameEl = document.createElement('span');
+      nameEl.className = 'corner-name';
       nameEl.textContent = myUserId && player.id === myUserId ? `${player.name} (You)` : player.name;
+
+      identity.appendChild(dot);
+      identity.appendChild(nameEl);
 
       if (onlineUserIds) {
         const presenceDot = document.createElement('span');
         const isOnline = onlineUserIds.has(player.id);
         presenceDot.className = `presence-dot ${isOnline ? 'online' : 'offline'}`;
         presenceDot.title = isOnline ? 'Connected' : 'Disconnected';
-        nameEl.appendChild(presenceDot);
+        identity.appendChild(presenceDot);
       }
 
-      const metaEl = document.createElement('div');
-      metaEl.className = 'player-card-meta';
-      if (player.forfeited) {
-        metaEl.textContent = 'Forfeited';
-      } else if (player.finished) {
-        metaEl.textContent = 'Finished all 4';
-      } else if (state.timerEnabled && player.missedTurns > 0) {
-        metaEl.textContent = `Missed ${player.missedTurns}/${MAX_MISSED_TURNS}`;
-      } else {
-        metaEl.textContent = COLOUR_META[player.colour].label;
+      const badges = document.createElement('div');
+      badges.className = 'corner-badges';
+
+      if (isActive && state.consecutiveSixes > 0) {
+        const sixChip = document.createElement('span');
+        sixChip.className = 'streak-chip';
+        sixChip.textContent = `6×${state.consecutiveSixes}`;
+        badges.appendChild(sixChip);
       }
-
-      textBox.appendChild(nameEl);
-      textBox.appendChild(metaEl);
-      left.appendChild(dot);
-      left.appendChild(textBox);
-
-      const right = document.createElement('div');
-      right.className = 'player-card-right';
 
       if (player.rank !== null) {
-        const tag = document.createElement('span');
-        tag.className = `rank-tag${player.forfeited ? ' forfeit' : ''}`;
-        tag.textContent = player.forfeited ? `${ordinal(player.rank)} · Forfeit` : ordinal(player.rank);
-        right.appendChild(tag);
-      } else {
-        const pips = document.createElement('div');
-        pips.className = 'token-pips';
-        const finishedCount = player.tokens.filter((p) => p === FINISH_PROGRESS).length;
-        for (let i = 0; i < 4; i += 1) {
-          const pip = document.createElement('span');
-          pip.className = `token-pip${i < finishedCount ? ` done-${player.colour}` : ''}`;
-          pips.appendChild(pip);
-        }
-        right.appendChild(pips);
+        const rankTag = document.createElement('span');
+        rankTag.className = `rank-tag${player.forfeited ? ' forfeit' : ''}`;
+        rankTag.textContent = player.forfeited ? `${ordinal(player.rank)} · Out` : ordinal(player.rank);
+        badges.appendChild(rankTag);
+      } else if (isActive && state.timerEnabled) {
+        const timerText = document.createElement('span');
+        timerText.id = 'active-corner-timer-text';
+        timerText.className = 'corner-meta';
+        timerText.textContent = `${Math.max(0, secondsLeft)}s`;
+        badges.appendChild(timerText);
       }
 
-      card.appendChild(left);
-      card.appendChild(right);
-      dom.playersPanel.appendChild(card);
-    }
-  }
+      topLine.appendChild(identity);
+      topLine.appendChild(badges);
 
-  function renderLog(state) {
-    dom.eventLog.innerHTML = '';
-    for (const entry of state.events.slice(0, 10)) {
-      const li = document.createElement('li');
-      li.textContent = entry;
-      dom.eventLog.appendChild(li);
+      const bottomLine = document.createElement('div');
+      bottomLine.className = 'corner-bottom-line';
+
+      const pips = document.createElement('div');
+      pips.className = 'token-pips';
+      const finishedCount = player.tokens.filter((p) => p === FINISH_PROGRESS).length;
+      for (let i = 0; i < 4; i += 1) {
+        const pip = document.createElement('span');
+        pip.className = `token-pip${i < finishedCount ? ` done-${colour}` : ''}`;
+        pips.appendChild(pip);
+      }
+
+      const subMeta = document.createElement('span');
+      subMeta.className = 'corner-meta';
+      if (player.forfeited) {
+        subMeta.textContent = 'Forfeited';
+      } else if (player.finished) {
+        subMeta.textContent = 'Finished';
+      } else if (state.timerEnabled && player.missedTurns > 0) {
+        subMeta.textContent = `Miss ${player.missedTurns}/${MAX_MISSED_TURNS}`;
+      }
+
+      bottomLine.appendChild(pips);
+      bottomLine.appendChild(subMeta);
+
+      card.appendChild(topLine);
+      card.appendChild(bottomLine);
+
+      if (isActive && state.timerEnabled) {
+        const track = document.createElement('div');
+        track.className = 'corner-timer-track';
+        const fill = document.createElement('div');
+        fill.id = 'active-corner-timer-fill';
+        fill.className = 'corner-timer-fill';
+        track.appendChild(fill);
+        card.appendChild(track);
+      }
+
+      slot.appendChild(card);
     }
+
+    updateTimerBar(state, secondsLeft);
   }
 
   function render(state, {
@@ -249,60 +288,27 @@ function createMatchPresenter() {
       overrideCoord,
     });
 
-    dom.turnColourDot.style.backgroundColor = meta.hex;
-    const isMine = !myUserId || activePlayer.id === myUserId;
-    dom.turnPlayerName.textContent =
-      state.status === 'finished'
-        ? 'Match Finished'
-        : myUserId && isMine
-          ? 'Your Turn'
-          : `${activePlayer.name}'s Turn`;
+    // Keep the dice full-color & active throughout the active player's turn (ROLL through MOVE),
+    // and only fade/disable visually when waiting on another player online or after game over.
+    const isTurnActive = state.status === 'playing' && canAct;
+    const isClickable = isTurnActive && state.phase === 'ROLL' && !isBusy;
 
-    if (state.consecutiveSixes > 0 && state.status === 'playing') {
-      dom.sixStreakPill.textContent = `6s: ${state.consecutiveSixes}/3`;
-      dom.sixStreakPill.classList.remove('hidden');
-    } else {
-      dom.sixStreakPill.classList.add('hidden');
-    }
-
-    if (state.status === 'finished') {
-      dom.turnInstruction.textContent = 'All rankings finalized';
-      dom.rollDiceBtn.disabled = true;
-      dom.diceBtnLabel.textContent = 'Finished';
-      dom.diceReadout.textContent = 'Game Over';
-      dom.diceHint.textContent = 'Check final standings';
-    } else if (state.phase === 'ROLL') {
-      if (canAct) {
-        dom.turnInstruction.textContent = 'Roll the dice to take your turn';
-        dom.rollDiceBtn.disabled = isBusy;
-        dom.diceBtnLabel.textContent = 'Roll Dice';
-        dom.diceReadout.textContent = isBusy ? 'Rolling...' : 'Ready to roll';
-        dom.diceHint.textContent = 'Press Space or tap die';
-      } else {
-        dom.turnInstruction.textContent = `Waiting for ${activePlayer.name} to roll`;
-        dom.rollDiceBtn.disabled = true;
-        dom.diceBtnLabel.textContent = 'Wait';
-        dom.diceReadout.textContent = `${activePlayer.name}'s roll`;
-        dom.diceHint.textContent = 'Synced live via Supabase';
-      }
-    } else {
-      dom.rollDiceBtn.disabled = true;
-      dom.diceBtnLabel.textContent = `Rolled ${state.diceValue}`;
-      if (canAct) {
-        dom.turnInstruction.textContent = `Select a highlighted ${meta.label} token`;
-        dom.diceReadout.textContent = `Pick 1 of ${legalMoves.length} moves`;
-        dom.diceHint.textContent = 'Tap a glowing token on board';
-      } else {
-        dom.turnInstruction.textContent = `Waiting for ${activePlayer.name} to move`;
-        dom.diceReadout.textContent = `${activePlayer.name} rolled ${state.diceValue}`;
-        dom.diceHint.textContent = 'Choosing token...';
-      }
-    }
+    dom.rollDiceBtn.style.setProperty('--dice-accent', meta.hex);
+    dom.rollDiceBtn.disabled = !isClickable;
+    dom.rollDiceBtn.classList.toggle('is-turn-active', isTurnActive);
+    dom.rollDiceBtn.classList.toggle('is-clickable', isClickable);
+    dom.rollDiceBtn.classList.toggle('is-waiting', !isTurnActive);
+    dom.rollDiceBtn.setAttribute(
+      'aria-label',
+      isClickable
+        ? `${activePlayer.name}'s turn — Roll Dice`
+        : state.diceValue
+          ? `${activePlayer.name} rolled ${state.diceValue}`
+          : `${activePlayer.name}'s turn`
+    );
 
     renderDiceFace(dom.diceSvg, state.diceValue, meta.hex);
-    renderPlayers(state, { myUserId, onlineUserIds });
-    renderLog(state);
-    updateTimerBar(state, secondsLeft);
+    renderCornerCards(state, { myUserId, onlineUserIds, secondsLeft });
   }
 
   function openPodium(state) {
@@ -340,7 +346,7 @@ function createMatchPresenter() {
   function notifyMoveOutcome(movingPlayer, outcome) {
     if (outcome.capturedTokens?.length > 0) {
       playSound('capture');
-      showToast(`${movingPlayer.name} captured an opponent — Bonus roll!`);
+      showToast(`${movingPlayer.name} captured — Bonus roll!`);
     } else if (outcome.encounteredBlockade) {
       showToast('Protected blockade — no capture');
     } else if (outcome.toProgress === FINISH_PROGRESS) {
@@ -438,6 +444,7 @@ function initLocalMode(presenter) {
   async function executeMove(tokenIndex) {
     if (isBusy || state.status !== 'playing' || state.phase !== 'MOVE') return;
     isBusy = true;
+    renderCurrent();
 
     const movingPlayer = getCurrentPlayer(state);
     const { state: nextState, outcome } = applyMove(state, tokenIndex);
@@ -468,6 +475,7 @@ function initLocalMode(presenter) {
     const rolledValue = rollSixSidedDie();
 
     presenter.dom.rollDiceBtn.disabled = true;
+    presenter.dom.rollDiceBtn.classList.remove('is-clickable');
     await animateDiceRoll(presenter.dom.rollDiceBtn, presenter.dom.diceSvg, rolledValue, meta.hex);
 
     const { state: nextState, outcome } = applyRoll(state, rolledValue);
@@ -475,7 +483,6 @@ function initLocalMode(presenter) {
     if (outcome.type === 'THREE_SIXES_FORFEIT') {
       playSound('forfeit');
       presenter.showToast(`${currentPlayer.name} rolled three 6s — Turn forfeited!`);
-      presenter.dom.diceReadout.textContent = '3rd 6! Turn forfeited';
       await wait(700);
       state = nextState;
       saveLocalState(state);
@@ -489,10 +496,9 @@ function initLocalMode(presenter) {
       const bonus = outcome.type === 'NO_MOVES_BONUS_SIX';
       presenter.showToast(
         bonus
-          ? `${currentPlayer.name} rolled 6 (no legal moves) — Bonus roll!`
-          : `${currentPlayer.name} rolled ${rolledValue} — No legal moves`
+          ? `${currentPlayer.name} rolled 6 (no moves) — Bonus roll!`
+          : `${currentPlayer.name} rolled ${rolledValue} — No moves`
       );
-      presenter.dom.diceReadout.textContent = bonus ? 'Rolled 6 · Bonus roll' : `Rolled ${rolledValue} · No moves`;
       await wait(550);
       state = nextState;
       saveLocalState(state);
@@ -507,7 +513,6 @@ function initLocalMode(presenter) {
     renderCurrent();
 
     if (outcome.autoMoveTokenIndex !== null) {
-      presenter.dom.diceReadout.textContent = `Rolled ${rolledValue} · Auto-moving`;
       await wait(380);
       isBusy = false;
       await executeMove(outcome.autoMoveTokenIndex);
@@ -549,7 +554,7 @@ function initLocalMode(presenter) {
 
 async function initOnlineMode(presenter, code) {
   presenter.dom.modeLabel.textContent = `Room: ${code}`;
-  presenter.dom.restartGameBtn.textContent = 'Leave Match';
+  presenter.dom.restartGameBtn.textContent = 'Leave';
   presenter.dom.copyRoomBtn.classList.remove('hidden');
   presenter.dom.playAgainBtn.textContent = 'New Room';
 
@@ -573,8 +578,17 @@ async function initOnlineMode(presenter, code) {
   let updateQueue = Promise.resolve();
 
   presenter.dom.copyRoomBtn.addEventListener('click', async () => {
+    const url = buildInviteUrl(code);
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: `Ludo Room ${code}`, url });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
     try {
-      await navigator.clipboard.writeText(buildInviteUrl(code));
+      await navigator.clipboard.writeText(url);
       presenter.showToast('Invite link copied!');
     } catch {
       presenter.showToast(`Room code: ${code}`);
@@ -624,7 +638,6 @@ async function initOnlineMode(presenter, code) {
         const actor = prevState.players.find((p) => p.id === outcome.moveOutcome.playerId);
         const hex = COLOUR_META[actor?.colour || 'red'].hex;
         await animateDiceRoll(presenter.dom.rollDiceBtn, presenter.dom.diceSvg, outcome.dice, hex);
-        presenter.dom.diceReadout.textContent = `Rolled ${outcome.dice} · Auto-moving`;
         await wait(380);
         await presenter.playMoveAnimation(
           prevState,
@@ -703,8 +716,8 @@ async function initOnlineMode(presenter, code) {
 
     isRequestPending = true;
     presenter.dom.rollDiceBtn.classList.add('rolling');
+    presenter.dom.rollDiceBtn.classList.remove('is-clickable');
     presenter.dom.rollDiceBtn.disabled = true;
-    presenter.dom.diceReadout.textContent = 'Rolling...';
 
     try {
       const res = await rollDiceOnline({ roomId: room.id, expectedVersion: room.state_version });
@@ -741,7 +754,6 @@ async function initOnlineMode(presenter, code) {
     }
   }
 
-  // Load initial room state
   try {
     const initial = await getRoomByCode(code);
     if (!initial.isMember) {
@@ -782,7 +794,6 @@ async function initOnlineMode(presenter, code) {
     },
   });
 
-  // Server-deadline timer ticker + automatic timeout claim
   const timerLoop = setInterval(async () => {
     if (!state || state.status !== 'playing' || !state.timerEnabled || !room?.turn_deadline_at) {
       return;
