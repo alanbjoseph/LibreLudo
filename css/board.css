@@ -40,6 +40,7 @@
 }
 
 .corner-slot {
+  position: relative;
   min-width: 0;
 }
 
@@ -337,4 +338,94 @@
   50% { transform: rotate(8deg) scale(0.95); }
   75% { transform: rotate(14deg) scale(1.07); }
   100% { transform: rotate(0deg) scale(1); }
+}
+
+/* Quick Emote Picker & Floating Reaction Bubbles */
+.reaction-bar {
+  position: fixed;
+  top: 48px;
+  right: 16px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: rgba(24, 34, 53, 0.96);
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  box-shadow: 0 12px 30px rgba(2, 6, 23, 0.55);
+  backdrop-filter: blur(8px);
+}
+
+.reaction-chip {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+.reaction-chip:hover {
+  background: rgba(148, 163, 184, 0.2);
+  transform: scale(1.16);
+}
+
+.reaction-bubble {
+  position: absolute;
+  left: 50%;
+  z-index: 25;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1.5px solid var(--accent);
+  font-size: 1.25rem;
+  line-height: 1.2;
+  pointer-events: none;
+  box-shadow: 0 8px 20px rgba(2, 6, 23, 0.5);
+}
+
+.corners-top .reaction-bubble {
+  top: calc(100% + 4px);
+  animation: reaction-pop-down 1.8s ease forwards;
+}
+
+.corners-bottom .reaction-bubble {
+  bottom: calc(100% + 4px);
+  animation: reaction-pop-up 1.8s ease forwards;
+}
+
+@keyframes reaction-pop-up {
+  0% { opacity: 0; transform: translate(-50%, 8px) scale(0.7); }
+  18% { opacity: 1; transform: translate(-50%, -4px) scale(1.08); }
+  75% { opacity: 1; transform: translate(-50%, -10px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -22px) scale(0.92); }
+}
+
+@keyframes reaction-pop-down {
+  0% { opacity: 0; transform: translate(-50%, -8px) scale(0.7); }
+  18% { opacity: 1; transform: translate(-50%, 4px) scale(1.08); }
+  75% { opacity: 1; transform: translate(-50%, 10px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, 22px) scale(0.92); }
+}
+
+/* Move Preview Indicator */
+.preview-ring {
+  transition: opacity 0.12s ease;
+}
+
+.preview-ring.capture {
+  animation: capture-ring-pulse 1s ease-in-out infinite;
+}
+
+@keyframes capture-ring-pulse {
+  0%,
+  100% { opacity: 0.95; }
+  50% { opacity: 0.45; }
 }

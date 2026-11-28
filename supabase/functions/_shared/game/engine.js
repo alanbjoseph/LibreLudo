@@ -215,21 +215,6 @@ export function applyRoll(state, diceValue) {
   const legalMoves = getLegalMoves(player, diceValue);
 
   if (legalMoves.length === 0) {
-    if (diceValue === 6) {
-      next.consecutiveSixes = nextSixes;
-      next.diceValue = null;
-      next.phase = 'ROLL';
-      appendEvent(next, `${player.name} rolled 6 with no legal moves — bonus roll!`);
-      return {
-        state: next,
-        outcome: {
-          type: 'NO_MOVES_BONUS_SIX',
-          dice: diceValue,
-          playerId: player.id,
-        },
-      };
-    }
-
     appendEvent(next, `${player.name} rolled ${diceValue} (no legal moves).`);
     advanceTurn(next);
     const nextPlayer = getCurrentPlayer(next);
@@ -314,14 +299,16 @@ export function applyMove(state, tokenIndex) {
   }
 
   const gameFinished = finalizeMatchIfReady(next);
+  const reachedHome = chosenMove.toProgress === FINISH_PROGRESS;
 
   let bonusRollReason = null;
   if (!gameFinished) {
     if (playerFinished) {
       appendEvent(next, `${player.name} finished all 4 tokens (#${next.rankings.length})!`);
       advanceTurn(next);
-    } else if (capturedTokens.length > 0 || rolledSix) {
-      bonusRollReason = capturedTokens.length > 0 ? 'capture' : 'six';
+    } else if (capturedTokens.length > 0 || reachedHome || rolledSix) {
+      bonusRollReason =
+        capturedTokens.length > 0 ? 'capture' : reachedHome ? 'home' : 'six';
       next.diceValue = null;
       next.phase = 'ROLL';
       if (capturedTokens.length > 0) {
@@ -330,14 +317,14 @@ export function applyMove(state, tokenIndex) {
           .filter(Boolean)
           .join(', ');
         appendEvent(next, `${player.name} captured ${victimNames} — bonus roll!`);
+      } else if (reachedHome) {
+        appendEvent(next, `${player.name} moved a token home — bonus roll!`);
       } else {
         appendEvent(next, `${player.name} rolled 6 — bonus roll!`);
       }
     } else {
       if (encounteredBlockade) {
         appendEvent(next, `${player.name} landed on a protected blockade (no capture).`);
-      } else if (chosenMove.toProgress === FINISH_PROGRESS) {
-        appendEvent(next, `${player.name} moved a token home!`);
       } else {
         appendEvent(next, `${player.name} moved ${chosenMove.steps} spaces.`);
       }

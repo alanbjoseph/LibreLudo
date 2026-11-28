@@ -370,7 +370,7 @@ async function handleLeaveRoom(
   const caller = players.find((p) => p.user_id === userId);
   if (!caller) return jsonResponse({ left: true });
 
-  if (room.status === 'lobby') {
+  if (room.status === 'lobby' || room.status === 'finished') {
     await admin.from('room_players').delete().eq('id', caller.id);
     const remaining = await fetchPlayers(admin, roomId);
     if (remaining.length === 0) {
@@ -661,6 +661,49 @@ async function handleClaimTimeout(
   return jsonResponse({ room: updated });
 }
 
+async function handleRematch(
+  admin: ReturnType<typeof createClient>,
+  userId: string,
+  body: Record<string, unknown>
+) {
+  const roomId = String(body.roomId ?? '');
+  if (!roomId) return jsonResponse({ error: 'Missing roomId.' }, 400);
+
+  const room = await fetchRoomById(admin, roomId);
+  if (!room || isRoomExpired(room)) {
+    return jsonResponse({ error: 'Room not found or expired.' }, 404);
+  }
+
+  const players = await fetchPlayers(admin, roomId);
+  if (!players.some((p) => p.user_id === userId)) {
+    return jsonResponse({ error: 'You are not a member of this room.' }, 403);
+  }
+
+  if (room.status === 'lobby') {
+    return jsonResponse({ room });
+  }
+  if (room.status !== 'finished') {
+    return jsonResponse({ error: 'Rematch is only available once the match finishes.' }, 409);
+  }
+  if (room.host_user_id !== userId) {
+    return jsonResponse({ error: 'Only the host can start a rematch.' }, 403);
+  }
+
+  const updated = await atomicUpdateRoom(admin, roomId, room.state_version, {
+    status: 'lobby',
+    state: null,
+    turn_deadline_at: null,
+    last_outcome: { type: 'REMATCH_LOBBY', actionId: crypto.randomUUID() },
+    expires_at: addMinutesIso(30),
+  });
+
+  if (!updated) {
+    return jsonResponse({ error: 'Concurrent room update. Please retry.' }, 409);
+  }
+
+  return jsonResponse({ room: updated });
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: CORS_HEADERS });
@@ -715,6 +758,8 @@ Deno.serve(async (req) => {
         return await handleMoveToken(admin, user.id, body);
       case 'claim_timeout':
         return await handleClaimTimeout(admin, user.id, body);
+      case 'rematch':
+        return await handleRematch(admin, user.id, body);
       default:
         return jsonResponse({ error: `Unknown action: ${action}` }, 400);
     }

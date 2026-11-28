@@ -151,7 +151,7 @@ test('Rolling a non-6 resets the consecutive sixes streak', () => {
   assertEqual(getCurrentPlayer(res.state).id, 'yellow', 'Turn passed');
 });
 
-test('Rolling 6 with 0 legal moves retains bonus roll until 3rd six', () => {
+test('Rolling 6 with 0 legal moves does not grant a bonus roll and passes turn', () => {
   let state = createGameState({
     players: [
       { id: 'red', name: 'Red', colour: 'red' },
@@ -161,15 +161,52 @@ test('Rolling 6 with 0 legal moves retains bonus roll until 3rd six', () => {
   state.players[0].tokens = [54, 56, 56, 56]; // Needs 2 to finish
 
   const r1 = applyRoll(state, 6);
-  assertEqual(r1.outcome.type, 'NO_MOVES_BONUS_SIX', 'First unplayable 6 keeps bonus roll');
-  assertEqual(getCurrentPlayer(r1.state).id, 'red', 'Red retains turn');
+  assertEqual(r1.outcome.type, 'NO_MOVES_PASS', 'Unplayable 6 passes turn immediately');
+  assertEqual(r1.state.consecutiveSixes, 0, 'Consecutive sixes reset on pass');
+  assertEqual(getCurrentPlayer(r1.state).id, 'yellow', 'Turn passes to Yellow');
+});
 
-  const r2 = applyRoll(r1.state, 6);
-  assertEqual(r2.outcome.type, 'NO_MOVES_BONUS_SIX', 'Second unplayable 6 keeps bonus roll');
+test('Token entering winning home grants a bonus roll while tokens remain', () => {
+  let state = createGameState({
+    players: [
+      { id: 'red', name: 'Red', colour: 'red' },
+      { id: 'yellow', name: 'Yellow', colour: 'yellow' },
+    ],
+  });
+  state.players[0].tokens = [53, 10, -1, -1]; // Token 0 needs 3 to enter home (56)
 
-  const r3 = applyRoll(r2.state, 6);
-  assertEqual(r3.outcome.type, 'THREE_SIXES_FORFEIT', 'Third consecutive 6 forfeits');
-  assertEqual(getCurrentPlayer(r3.state).id, 'yellow', 'Turn passes to Yellow');
+  const rolled = applyRoll(state, 3);
+  const moved = applyMove(rolled.state, 0);
+  assertEqual(moved.state.players[0].tokens[0], FINISH_PROGRESS, 'Token 0 entered winning home');
+  assertEqual(moved.outcome.bonusRollReason, 'home', 'Entering winning home grants bonus roll');
+  assertEqual(moved.outcome.playerFinished, false, 'Player still has remaining tokens');
+  assertEqual(getCurrentPlayer(moved.state).id, 'red', 'Red retains turn for bonus roll');
+});
+
+test('Entering home on a 6 preserves consecutive sixes streak', () => {
+  let state = createGameState({
+    players: [
+      { id: 'red', name: 'Red', colour: 'red' },
+      { id: 'yellow', name: 'Yellow', colour: 'yellow' },
+    ],
+  });
+  state.players[0].tokens = [50, 10, -1, -1];
+
+  // 1st six enters winning home (50 -> 56), grants bonus roll
+  let res = applyRoll(state, 6);
+  res = applyMove(res.state, 0);
+  assertEqual(res.state.consecutiveSixes, 1, 'Streak is 1 after entering home on 6');
+  assertEqual(getCurrentPlayer(res.state).id, 'red', 'Red rolls again');
+
+  // 2nd six moves token 1
+  res = applyRoll(res.state, 6);
+  res = applyMove(res.state, 1);
+  assertEqual(res.state.consecutiveSixes, 2, 'Streak is 2');
+
+  // 3rd six forfeits turn
+  res = applyRoll(res.state, 6);
+  assertEqual(res.outcome.type, 'THREE_SIXES_FORFEIT', '3rd consecutive 6 forfeits');
+  assertEqual(getCurrentPlayer(res.state).id, 'yellow', 'Turn passes to Yellow');
 });
 
 test('Capturing single opponent on non-safe square sends it home and grants bonus roll', () => {

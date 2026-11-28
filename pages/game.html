@@ -3,7 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Ludo Classic — Match</title>
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg" />
+  <link rel="apple-touch-icon" href="../assets/icon-192.png" />
   <link rel="stylesheet" href="../css/main.css" />
   <link rel="stylesheet" href="../css/board.css" />
   <link rel="stylesheet" href="../css/responsive.css" />
@@ -17,11 +22,27 @@
         <button type="button" class="btn btn-ghost btn-sm hidden" id="copy-room-btn">Share</button>
       </div>
       <div class="topbar-actions">
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          id="reaction-toggle-btn"
+          aria-expanded="false"
+          aria-label="Send reaction"
+        >😊</button>
         <button type="button" class="btn btn-ghost btn-sm" id="sound-toggle-btn" aria-pressed="true">Sound: On</button>
         <button type="button" class="btn btn-ghost btn-sm" id="open-rules-btn">Rules</button>
         <button type="button" class="btn btn-secondary btn-sm" id="restart-game-btn">Restart</button>
       </div>
     </header>
+
+    <div id="reaction-bar" class="reaction-bar hidden" role="toolbar" aria-label="Quick reactions">
+      <button type="button" class="reaction-chip" data-emoji="👏" aria-label="Clap">👏</button>
+      <button type="button" class="reaction-chip" data-emoji="😂" aria-label="Laugh">😂</button>
+      <button type="button" class="reaction-chip" data-emoji="😮" aria-label="Surprised">😮</button>
+      <button type="button" class="reaction-chip" data-emoji="🔥" aria-label="Fire">🔥</button>
+      <button type="button" class="reaction-chip" data-emoji="🥳" aria-label="Celebrate">🥳</button>
+      <button type="button" class="reaction-chip" data-emoji="😅" aria-label="Sweat">😅</button>
+    </div>
 
     <main class="playground" aria-label="Ludo Playground">
       <!-- Top two corner player badges (above Red top-left & Green top-right yards) -->
@@ -68,9 +89,12 @@
       <div class="modal-body">
         <p class="muted">Final standings across all players:</p>
         <ol id="podium-list" class="podium-list"></ol>
+        <p id="podium-wait-note" class="muted hidden" style="margin-top: 12px;">
+          Waiting for host to start a rematch in this room...
+        </p>
       </div>
       <div class="modal-footer modal-footer-split">
-        <a href="../index.html" class="btn btn-ghost">Setup Screen</a>
+        <a href="../index.html" class="btn btn-ghost" id="podium-exit-btn">Setup Screen</a>
         <button type="button" class="btn btn-primary" id="play-again-btn">Play Again</button>
       </div>
     </div>
@@ -85,7 +109,7 @@
       <div class="modal-body rules-content">
         <ul>
           <li><strong>Token Entry:</strong> Roll a <code>6</code> to move a token out of your home yard onto your start square.</li>
-          <li><strong>Bonus Rolls:</strong> Rolling a <code>6</code> or capturing an opponent token awards an extra roll.</li>
+          <li><strong>Bonus Rolls:</strong> Rolling a usable <code>6</code>, capturing an opponent, or moving a token into center home awards an extra roll.</li>
           <li><strong>Three Consecutive 6s:</strong> Rolling a <code>6</code> three times in a row immediately forfeits your turn.</li>
           <li><strong>Auto-Move:</strong> If you have only <strong>1 legal move</strong>, the system plays it automatically.</li>
           <li><strong>8 Safe Squares:</strong> The 4 coloured start squares and 4 star squares protect all tokens on them.</li>

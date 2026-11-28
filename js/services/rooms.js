@@ -72,6 +72,14 @@ export function startRoomGame({ roomId }) {
 }
 
 /**
+ * Reset a finished room back to the lobby for a rematch with the same players (host only).
+ * @param {{ roomId: string }} params
+ */
+export function requestRematch({ roomId }) {
+  return invokeGameAction('rematch', { roomId });
+}
+
+/**
  * Fetch the authoritative ordered player list for a room via RLS.
  * @param {string} roomId
  */

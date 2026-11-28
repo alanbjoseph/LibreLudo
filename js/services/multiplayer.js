@@ -19,6 +19,7 @@ function extractOnlineIds(presenceState) {
  *   onRoomUpdate?: (room: object) => void,
  *   onPlayersUpdate?: (players: object[]) => void,
  *   onPresenceChange?: (onlineUserIds: Set<string>) => void,
+ *   onReaction?: (payload: { userId: string, colour: string, emoji: string }) => void,
  *   onConnectionStatus?: (status: string) => void
  * }} config
  */
@@ -29,6 +30,7 @@ export function subscribeToRoom({
   onRoomUpdate,
   onPlayersUpdate,
   onPresenceChange,
+  onReaction,
   onConnectionStatus,
 }) {
   let onlineUserIds = new Set([userId]);
@@ -89,6 +91,11 @@ export function subscribeToRoom({
       .on('presence', { event: 'sync' }, emitPresence)
       .on('presence', { event: 'join' }, emitPresence)
       .on('presence', { event: 'leave' }, emitPresence)
+      .on('broadcast', { event: 'reaction' }, (message) => {
+        if (message?.payload) {
+          onReaction?.(message.payload);
+        }
+      })
       .subscribe(async (status) => {
         onConnectionStatus?.(status);
         if (status === 'SUBSCRIBED') {
@@ -104,6 +111,14 @@ export function subscribeToRoom({
 
   return {
     getOnlineUserIds: () => onlineUserIds,
+    async sendReaction({ colour, emoji }) {
+      if (!activeChannel) return;
+      await activeChannel.send({
+        type: 'broadcast',
+        event: 'reaction',
+        payload: { userId, colour, emoji, ts: Date.now() },
+      });
+    },
     async unsubscribe() {
       disposed = true;
       if (activeClient && activeChannel) {

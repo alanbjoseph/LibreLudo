@@ -41,9 +41,7 @@ This document defines the exact rules implemented by the Ludo game engine across
 - **No Prior Capture Required:** A player may enter their home column directly upon reaching `progress > 50` without needing to capture an opponent token first.
 - **Exact Roll to Finish:** A token can only move if `progress + dice <= 56`. Exact dice roll is required to reach `56`.
 - **Legal Moves Handling:**
-  - **`0` legal moves:**
-    - If the dice roll was a `6` (and not the 3rd consecutive `6`), the player keeps their bonus roll.
-    - Otherwise, the turn immediately ends and advances to the next active player.
+  - **`0` legal moves:** The turn immediately ends and advances to the next active player (even if the roll was a `6`).
   - **Exactly `1` legal move:** The system **automatically plays** that single move and then resolves bonus rolls or advances the turn.
   - **`2+` legal moves:** The player manually chooses which highlighted legal token to move.
 
@@ -68,8 +66,9 @@ This document defines the exact rules implemented by the Ludo game engine across
 ## 5. Bonus Rolls & Consecutive Sixes
 
 - **Bonus Roll Triggers:**
-  1. Rolling a **`6`** (1st or 2nd consecutive `6`).
+  1. Rolling a **`6`** (1st or 2nd consecutive `6`) when at least one legal move exists.
   2. **Capturing** at least one opponent token.
+  3. **Entering Center Home** (`progress === 56`) with a token while the player still has unfinished tokens remaining.
 - **Three Consecutive Sixes Forfeit:**
   - Rolling a **`6` three times in a row** (`consecutiveSixes === 3`) **immediately forfeits the turn**: the 3rd `6` is discarded without moving any token, `consecutiveSixes` resets to `0`, and play passes to the next active player.
 - Rolling `1`–`5` resets `consecutiveSixes` to `0` (a capture on a `1`–`5` roll still grants a bonus roll, starting any new `6` streak from `0`).

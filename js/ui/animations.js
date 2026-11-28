@@ -100,3 +100,44 @@ export async function animateTokenPath(steps, onStep) {
     await wait(stepDelayMs);
   }
 }
+
+/**
+ * Smoothly glide captured tokens from the capture square back to their home yard slots.
+ * @param {Array<{ playerId: string, tokenIndex: number, fromCoord: { row: number, col: number }, toCoord: { row: number, col: number } }>} flights
+ * @param {(positions: Array<{ playerId: string, tokenIndex: number, coord: { row: number, col: number } }>) => void} onFrame
+ * @param {number=} durationMs
+ */
+export function animateCaptureReturn(flights, onFrame, durationMs = 340) {
+  if (!Array.isArray(flights) || flights.length === 0) {
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve) => {
+    const startTime = performance.now();
+
+    function step(now) {
+      const rawT = Math.min(1, (now - startTime) / durationMs);
+      // Ease-in-out cubic for a snappy return flight back to home base.
+      const eased = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+
+      const positions = flights.map((flight) => ({
+        playerId: flight.playerId,
+        tokenIndex: flight.tokenIndex,
+        coord: {
+          row: flight.fromCoord.row + (flight.toCoord.row - flight.fromCoord.row) * eased,
+          col: flight.fromCoord.col + (flight.toCoord.col - flight.fromCoord.col) * eased,
+        },
+      }));
+
+      onFrame(positions);
+
+      if (rawT < 1) {
+        requestAnimationFrame(step);
+      } else {
+        resolve();
+      }
+    }
+
+    requestAnimationFrame(step);
+  });
+}

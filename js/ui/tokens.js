@@ -1,5 +1,5 @@
 import { COLOUR_META, FINISH_PROGRESS, MAIN_TRACK_LAST_PROGRESS } from '../game/rules.js';
-import { getBoardCoordForProgress, getTrackIndex } from '../game/movement.js';
+import { getBoardCoordForProgress, getTrackIndex, resolveLanding } from '../game/movement.js';
 import { coordToPixelCenter, createSvgElement } from './board.js';
 
 const CLUSTER_OFFSETS = {
@@ -36,12 +36,97 @@ function getTokenScale(count) {
   return 0.62;
 }
 
+function buildOverrideLookup(overrideCoord, overridePositions) {
+  const map = new Map();
+  if (overrideCoord) {
+    map.set(`${overrideCoord.playerId}:${overrideCoord.tokenIndex}`, overrideCoord);
+  }
+  if (Array.isArray(overridePositions)) {
+    for (const item of overridePositions) {
+      map.set(`${item.playerId}:${item.tokenIndex}`, item);
+    }
+  }
+  return map;
+}
+
 /**
- * Render all non-forfeited player tokens onto #board-tokens-layer with
- * overlap offsets, blockade indicators, and movable-token highlights.
+ * Render destination preview rings (and connector line on hover/focus) onto #board-preview-layer
+ * during the MOVE phase so players immediately see landing squares and capture opportunities.
  * @param {SVGSVGElement} svgRoot
  * @param {object} state
- * @param {{ currentPlayerId: string|null, movableIndices: Set<number>, overrideCoord?: { playerId: string, tokenIndex: number, progress: number } | null }} options
+ * @param {{ legalMoves: Array<{ tokenIndex: number, fromProgress: number, toProgress: number }>, hoveredTokenIndex?: number | null }} options
+ */
+export function renderMovePreviews(svgRoot, state, { legalMoves = [], hoveredTokenIndex = null } = {}) {
+  const layer = svgRoot.querySelector('#board-preview-layer');
+  if (!layer) return;
+  layer.innerHTML = '';
+
+  if (state.status !== 'playing' || state.phase !== 'MOVE' || legalMoves.length === 0) {
+    return;
+  }
+
+  const activePlayer = state.players[state.currentTurnIndex];
+  const meta = COLOUR_META[activePlayer.colour];
+  const seenTargets = new Set();
+
+  for (const move of legalMoves) {
+    const isFocused = hoveredTokenIndex === move.tokenIndex;
+    const destCoord = getBoardCoordForProgress(activePlayer.colour, move.tokenIndex, move.toProgress);
+    const destCenter = coordToPixelCenter(destCoord);
+    const { capturedTokens } = resolveLanding(state, activePlayer.id, move.toProgress);
+    const isCapture = capturedTokens.length > 0;
+    const isFinish = move.toProgress === FINISH_PROGRESS;
+    const ringColour = isCapture ? '#dc2626' : isFinish ? '#eab308' : meta.hex;
+
+    if (isFocused) {
+      const fromCoord = getBoardCoordForProgress(activePlayer.colour, move.tokenIndex, move.fromProgress);
+      const fromCenter = coordToPixelCenter(fromCoord);
+      layer.appendChild(
+        createSvgElement('line', {
+          x1: fromCenter.x,
+          y1: fromCenter.y,
+          x2: destCenter.x,
+          y2: destCenter.y,
+          stroke: ringColour,
+          'stroke-width': 3,
+          'stroke-dasharray': '6 5',
+          'stroke-linecap': 'round',
+          opacity: 0.78,
+        })
+      );
+    }
+
+    const targetKey = `${destCoord.row.toFixed(2)},${destCoord.col.toFixed(2)}:${isFocused ? '1' : '0'}`;
+    if (seenTargets.has(targetKey)) continue;
+    seenTargets.add(targetKey);
+
+    layer.appendChild(
+      createSvgElement('circle', {
+        class: `preview-ring${isFocused ? ' focused' : ''}${isCapture ? ' capture' : ''}`,
+        cx: destCenter.x,
+        cy: destCenter.y,
+        r: isFocused ? 17 : 14,
+        fill: isFocused ? `${ringColour}24` : 'none',
+        stroke: ringColour,
+        'stroke-width': isFocused ? 3 : 2.2,
+        'stroke-dasharray': isFocused ? 'none' : '4 3',
+        opacity: isFocused ? 0.96 : 0.72,
+      })
+    );
+  }
+}
+
+/**
+ * Render all non-forfeited player tokens onto #board-tokens-layer with
+ * overlap offsets, blockade indicators, flying return coordinates, and movable highlights.
+ * @param {SVGSVGElement} svgRoot
+ * @param {object} state
+ * @param {{
+ *   currentPlayerId?: string|null,
+ *   movableIndices?: Set<number>,
+ *   overrideCoord?: { playerId: string, tokenIndex: number, progress: number } | null,
+ *   overridePositions?: Array<{ playerId: string, tokenIndex: number, progress?: number, coord?: { row: number, col: number } }> | null
+ * }} options
  */
 export function renderTokens(svgRoot, state, options = {}) {
   const layer = svgRoot.querySelector('#board-tokens-layer');
@@ -51,17 +136,19 @@ export function renderTokens(svgRoot, state, options = {}) {
     currentPlayerId = null,
     movableIndices = new Set(),
     overrideCoord = null,
+    overridePositions = null,
   } = options;
+
+  const overrides = buildOverrideLookup(overrideCoord, overridePositions);
 
   // Count same-colour tokens per main-track square to mark protected blockades.
   const colourSquareCounts = new Map();
   for (const player of state.players) {
     if (player.forfeited) continue;
     player.tokens.forEach((prog, tokenIndex) => {
-      const effectiveProg =
-        overrideCoord && overrideCoord.playerId === player.id && overrideCoord.tokenIndex === tokenIndex
-          ? overrideCoord.progress
-          : prog;
+      const override = overrides.get(`${player.id}:${tokenIndex}`);
+      if (override?.coord) return;
+      const effectiveProg = typeof override?.progress === 'number' ? override.progress : prog;
       if (effectiveProg >= 0 && effectiveProg <= MAIN_TRACK_LAST_PROGRESS) {
         const trackIdx = getTrackIndex(player.colour, effectiveProg);
         const key = `${player.colour}:${trackIdx}`;
@@ -70,27 +157,30 @@ export function renderTokens(svgRoot, state, options = {}) {
     });
   }
 
-  // Group tokens by visual cell so co-located pieces fan out cleanly.
+  // Group stationary tokens by visual cell so co-located pieces fan out cleanly.
   const buckets = new Map();
   const entries = [];
 
   for (const player of state.players) {
     if (player.forfeited) continue;
     player.tokens.forEach((prog, tokenIndex) => {
-      const effectiveProg =
-        overrideCoord && overrideCoord.playerId === player.id && overrideCoord.tokenIndex === tokenIndex
-          ? overrideCoord.progress
-          : prog;
+      const override = overrides.get(`${player.id}:${tokenIndex}`);
+      const hasCustomCoord = Boolean(override?.coord);
+      const effectiveProg = typeof override?.progress === 'number' ? override.progress : prog;
 
-      const coord = getBoardCoordForProgress(player.colour, tokenIndex, effectiveProg);
-      const bucketKey =
-        effectiveProg === -1
+      const coord = hasCustomCoord
+        ? override.coord
+        : getBoardCoordForProgress(player.colour, tokenIndex, effectiveProg);
+
+      const bucketKey = hasCustomCoord
+        ? `flying:${player.id}:${tokenIndex}`
+        : effectiveProg === -1
           ? `yard:${player.colour}:${tokenIndex}`
           : `${coord.row.toFixed(2)},${coord.col.toFixed(2)}`;
 
       const isMovable = player.id === currentPlayerId && movableIndices.has(tokenIndex);
       const trackIdx =
-        effectiveProg >= 0 && effectiveProg <= MAIN_TRACK_LAST_PROGRESS
+        !hasCustomCoord && effectiveProg >= 0 && effectiveProg <= MAIN_TRACK_LAST_PROGRESS
           ? getTrackIndex(player.colour, effectiveProg)
           : null;
       const inBlockade =
@@ -104,6 +194,7 @@ export function renderTokens(svgRoot, state, options = {}) {
         bucketKey,
         isMovable,
         inBlockade,
+        hasCustomCoord,
       };
       entries.push(entry);
 
@@ -114,8 +205,12 @@ export function renderTokens(svgRoot, state, options = {}) {
     });
   }
 
-  // Sort movable tokens last so they render on top and receive clicks cleanly.
-  entries.sort((a, b) => Number(a.isMovable) - Number(b.isMovable));
+  // Sort movable and flying tokens last so they render on top cleanly.
+  entries.sort((a, b) => {
+    const rankA = (a.hasCustomCoord ? 2 : 0) + (a.isMovable ? 1 : 0);
+    const rankB = (b.hasCustomCoord ? 2 : 0) + (b.isMovable ? 1 : 0);
+    return rankA - rankB;
+  });
 
   layer.innerHTML = '';
 
@@ -124,7 +219,10 @@ export function renderTokens(svgRoot, state, options = {}) {
     const slotIdx = bucket.indexOf(entry);
     const center = coordToPixelCenter(entry.coord);
     const offset = getClusterOffset(bucket.length, slotIdx);
-    const scale = entry.progress === FINISH_PROGRESS ? Math.min(0.72, getTokenScale(bucket.length)) : getTokenScale(bucket.length);
+    const scale =
+      !entry.hasCustomCoord && entry.progress === FINISH_PROGRESS
+        ? Math.min(0.72, getTokenScale(bucket.length))
+        : getTokenScale(bucket.length);
     const meta = COLOUR_META[entry.player.colour];
 
     const cx = center.x + offset.dx;
@@ -159,7 +257,6 @@ export function renderTokens(svgRoot, state, options = {}) {
       );
     }
 
-    // Soft drop shadow
     tokenGroup.appendChild(
       createSvgElement('circle', {
         cx: 0,
@@ -169,7 +266,6 @@ export function renderTokens(svgRoot, state, options = {}) {
       })
     );
 
-    // Outer token disc
     tokenGroup.appendChild(
       createSvgElement('circle', {
         cx: 0,
@@ -181,7 +277,6 @@ export function renderTokens(svgRoot, state, options = {}) {
       })
     );
 
-    // Inner token ring
     tokenGroup.appendChild(
       createSvgElement('circle', {
         cx: 0,
@@ -209,11 +304,12 @@ export function renderTokens(svgRoot, state, options = {}) {
 }
 
 /**
- * Attach delegated click and keyboard handlers on #board-tokens-layer for movable tokens.
+ * Attach delegated click, keyboard, and hover/focus preview handlers on #board-tokens-layer.
  * @param {SVGSVGElement} svgRoot
  * @param {(tokenIndex: number) => void} onSelect
+ * @param {(tokenIndex: number | null) => void=} onHoverChange
  */
-export function bindTokenSelection(svgRoot, onSelect) {
+export function bindTokenSelection(svgRoot, onSelect, onHoverChange) {
   svgRoot.addEventListener('click', (event) => {
     const tokenEl = event.target.closest('.ludo-token.movable');
     if (!tokenEl) return;
@@ -233,4 +329,31 @@ export function bindTokenSelection(svgRoot, onSelect) {
       onSelect(tokenIndex);
     }
   });
+
+  if (typeof onHoverChange === 'function') {
+    let activeHoverIndex = null;
+    const updateHover = (nextIndex) => {
+      if (nextIndex !== activeHoverIndex) {
+        activeHoverIndex = nextIndex;
+        onHoverChange(nextIndex);
+      }
+    };
+
+    svgRoot.addEventListener('pointerover', (event) => {
+      const tokenEl = event.target.closest('.ludo-token.movable');
+      const idx = tokenEl ? Number(tokenEl.getAttribute('data-token-index')) : null;
+      updateHover(Number.isInteger(idx) ? idx : null);
+    });
+
+    svgRoot.addEventListener('pointerleave', () => updateHover(null));
+
+    svgRoot.addEventListener('focusin', (event) => {
+      const tokenEl = event.target.closest('.ludo-token.movable');
+      if (!tokenEl) return;
+      const idx = Number(tokenEl.getAttribute('data-token-index'));
+      if (Number.isInteger(idx)) updateHover(idx);
+    });
+
+    svgRoot.addEventListener('focusout', () => updateHover(null));
+  }
 }

@@ -248,6 +248,10 @@ export function renderBoard(svgRoot) {
   const trackLayer = createSvgElement('g', { id: 'board-track-layer' });
   const yardsLayer = createSvgElement('g', { id: 'board-yards-layer' });
   const centerLayer = createSvgElement('g', { id: 'board-center-layer' });
+  const previewLayer = createSvgElement('g', {
+    id: 'board-preview-layer',
+    style: 'pointer-events: none;',
+  });
   const tokensLayer = createSvgElement('g', { id: 'board-tokens-layer' });
 
   renderMainTrack(trackLayer);
@@ -258,6 +262,7 @@ export function renderBoard(svgRoot) {
   svgRoot.appendChild(trackLayer);
   svgRoot.appendChild(yardsLayer);
   svgRoot.appendChild(centerLayer);
+  svgRoot.appendChild(previewLayer);
   svgRoot.appendChild(tokensLayer);
 }
 
