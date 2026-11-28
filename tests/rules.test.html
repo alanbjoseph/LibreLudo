@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ludo Rules Test Suite</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; padding: 24px; }
+    h1 { margin-top: 0; }
+    #summary { font-weight: 700; font-size: 1.1rem; margin-bottom: 16px; }
+    #summary[data-status="pass"] { color: #4ade80; }
+    #summary[data-status="fail"] { color: #f87171; }
+    ul { padding-left: 18px; line-height: 1.7; }
+    li.pass { color: #86efac; }
+    li.fail { color: #fca5a5; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Classic Ludo Engine Test Suite</h1>
+  <div id="summary">Running...</div>
+  <ul id="results"></ul>
+  <script type="module" src="./rules.test.js"></script>
+</body>
+</html>

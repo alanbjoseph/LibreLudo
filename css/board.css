@@ -1,0 +1,362 @@
+.game-shell {
+  padding-top: 10px;
+  padding-bottom: 16px;
+}
+
+.game-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 18px;
+  align-items: start;
+}
+
+.board-stage {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.board-wrapper {
+  width: min(100%, 78vh, 620px);
+  aspect-ratio: 1 / 1;
+  background: #fafaf9;
+  border-radius: 18px;
+  padding: 8px;
+  box-shadow: 0 20px 50px rgba(2, 6, 23, 0.55);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+}
+
+#ludo-board {
+  width: 100%;
+  height: 100%;
+  display: block;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.event-toast {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #f8fafc;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.45);
+}
+
+/* HUD Panel */
+.hud-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dice-dock {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.turn-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.turn-player-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.turn-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  flex-shrink: 0;
+}
+
+.turn-title {
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.turn-subtitle {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.streak-pill {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(234, 179, 8, 0.18);
+  color: #fde047;
+  border: 1px solid rgba(234, 179, 8, 0.4);
+}
+
+.timer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.timer-track {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+  overflow: hidden;
+}
+
+.timer-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: #38bdf8;
+  transition: width 0.25s linear, background-color 0.2s ease;
+}
+
+.timer-fill.warn {
+  background: #eab308;
+}
+
+.timer-fill.danger {
+  background: #ef4444;
+}
+
+.timer-text {
+  font-size: 0.8rem;
+  font-weight: 700;
+  min-width: 30px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.dice-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.dice-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px 8px 10px;
+  border-radius: 14px;
+  background: var(--surface-elevated);
+  border: 2px solid rgba(56, 189, 248, 0.45);
+  color: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.15s ease;
+}
+
+.dice-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(56, 189, 248, 0.25);
+}
+
+.dice-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  border-color: var(--border);
+}
+
+.dice-btn.rolling .dice-svg {
+  animation: dice-tumble 0.32s linear infinite;
+}
+
+.dice-svg {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+}
+
+.dice-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dice-readout {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.dice-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* Players Panel */
+.players-card,
+.log-card {
+  padding: 14px 16px;
+}
+
+.section-heading {
+  margin: 0 0 10px;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.players-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.player-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: var(--bg-accent);
+  border: 1.5px solid transparent;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.player-card.active {
+  background: var(--surface-elevated);
+  border-color: var(--accent);
+}
+
+.player-card.forfeited {
+  opacity: 0.55;
+}
+
+.player-card-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.player-card-name {
+  font-weight: 600;
+  font-size: 0.92rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-card-meta {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.player-card-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.token-pips {
+  display: flex;
+  gap: 4px;
+}
+
+.token-pip {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(148, 163, 184, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.token-pip.done-red { background: var(--red); }
+.token-pip.done-green { background: var(--green); }
+.token-pip.done-yellow { background: var(--yellow); }
+.token-pip.done-blue { background: var(--blue); }
+
+.rank-tag {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.2);
+  color: #bae6fd;
+}
+
+.rank-tag.forfeit {
+  background: rgba(239, 68, 68, 0.18);
+  color: #fca5a5;
+}
+
+/* Match Log */
+.event-log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 148px;
+  overflow-y: auto;
+  font-size: 0.82rem;
+  color: #cbd5e1;
+}
+
+.event-log li {
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+/* SVG Token Interactive States */
+.ludo-token {
+  transition: transform 0.15s ease;
+}
+
+.ludo-token.movable {
+  cursor: pointer;
+}
+
+.ludo-token.movable .token-pulse {
+  animation: token-pulse 1s ease-in-out infinite;
+}
+
+.ludo-token.movable:hover {
+  filter: brightness(1.08);
+}
+
+@keyframes token-pulse {
+  0%,
+  100% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(1.24);
+  }
+}
+
+@keyframes dice-tumble {
+  0% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(-12deg) scale(1.07); }
+  50% { transform: rotate(8deg) scale(0.95); }
+  75% { transform: rotate(14deg) scale(1.07); }
+  100% { transform: rotate(0deg) scale(1); }
+}

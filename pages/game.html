@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ludo Classic — Match</title>
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="../css/board.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body data-page="game">
+  <div class="app-shell game-shell">
+    <header class="topbar topbar-compact">
+      <div class="topbar-left">
+        <a href="../index.html" class="btn btn-ghost btn-sm" id="back-home-btn">&larr; Home</a>
+        <span class="mode-pill" id="match-mode-label">Pass &amp; Play</span>
+        <button type="button" class="btn btn-ghost btn-sm hidden" id="copy-room-btn">Copy Invite</button>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="sound-toggle-btn" aria-pressed="true">Sound: On</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="open-rules-btn">Rules</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="restart-game-btn">Restart</button>
+      </div>
+    </header>
+
+    <main class="game-layout">
+      <section class="board-stage" aria-label="Ludo Game Board">
+        <div id="event-toast" class="event-toast hidden" role="status" aria-live="polite"></div>
+        <div class="board-wrapper">
+          <svg
+            id="ludo-board"
+            viewBox="0 0 600 600"
+            role="img"
+            aria-label="Classic 15 by 15 Ludo board"
+          ></svg>
+        </div>
+      </section>
+
+      <aside class="hud-panel" aria-label="Match Controls and Players">
+        <section class="card dice-dock" aria-live="polite">
+          <div class="turn-header">
+            <div class="turn-player-row">
+              <span class="turn-dot" id="turn-colour-dot"></span>
+              <div>
+                <div class="turn-title" id="turn-player-name">Red's Turn</div>
+                <div class="turn-subtitle" id="turn-instruction">Roll the dice to begin</div>
+              </div>
+            </div>
+            <div class="streak-pill hidden" id="six-streak-pill">6s: 0/3</div>
+          </div>
+
+          <div class="timer-row hidden" id="turn-timer-row">
+            <div class="timer-track" aria-hidden="true">
+              <div class="timer-fill" id="turn-timer-fill"></div>
+            </div>
+            <span class="timer-text" id="turn-timer-text">30s</span>
+          </div>
+
+          <div class="dice-controls">
+            <button type="button" class="dice-btn" id="roll-dice-btn" aria-label="Roll Dice">
+              <svg id="dice-svg" class="dice-svg" viewBox="0 0 64 64" aria-hidden="true"></svg>
+              <span class="dice-btn-label" id="dice-btn-label">Roll Dice</span>
+            </button>
+            <div class="dice-meta">
+              <div class="dice-readout" id="dice-readout">Ready</div>
+              <div class="dice-hint" id="dice-hint">Press Space or tap die</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card players-card" aria-label="Players and Standings">
+          <h2 class="section-heading">Players</h2>
+          <div id="players-panel" class="players-grid"></div>
+        </section>
+
+        <section class="card log-card" aria-label="Recent Moves">
+          <h2 class="section-heading">Match Log</h2>
+          <ul id="event-log" class="event-log"></ul>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <dialog id="podium-modal" class="modal" aria-labelledby="podium-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="podium-title">Match Complete</h2>
+      </div>
+      <div class="modal-body">
+        <p class="muted">Final standings across all players:</p>
+        <ol id="podium-list" class="podium-list"></ol>
+      </div>
+      <div class="modal-footer modal-footer-split">
+        <a href="../index.html" class="btn btn-ghost">Setup Screen</a>
+        <button type="button" class="btn btn-primary" id="play-again-btn">Play Again</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="rules-modal" class="modal" aria-labelledby="rules-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="rules-title">Classic Ludo Rules</h2>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal aria-label="Close rules">&times;</button>
+      </div>
+      <div class="modal-body rules-content">
+        <ul>
+          <li><strong>Token Entry:</strong> Roll a <code>6</code> to move a token out of your home yard onto your start square.</li>
+          <li><strong>Bonus Rolls:</strong> Rolling a <code>6</code> or capturing an opponent token awards an extra roll.</li>
+          <li><strong>Three Consecutive 6s:</strong> Rolling a <code>6</code> three times in a row immediately forfeits your turn.</li>
+          <li><strong>Auto-Move:</strong> If you have only <strong>1 legal move</strong>, the system plays it automatically.</li>
+          <li><strong>8 Safe Squares:</strong> The 4 coloured start squares and 4 star squares protect all tokens on them.</li>
+          <li><strong>Blockades:</strong> 2+ same-colour tokens stacked on a square cannot be captured; opponents landing there coexist with no bonus roll.</li>
+          <li><strong>Home Path &amp; Winning:</strong> No capture needed to enter your home column. Exact roll required to finish. Game continues until all places (1st, 2nd, 3rd...) are finalized.</li>
+          <li><strong>Turn Timer:</strong> 30 seconds per turn (when enabled). 4 missed turns forfeits the game.</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-modal>Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="../js/main.js"></script>
+</body>
+</html>

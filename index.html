@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ludo Classic — Play With Friends</title>
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body data-page="home">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true">
+          <rect x="2" y="2" width="15" height="15" rx="3" fill="#e11d48" />
+          <rect x="19" y="2" width="15" height="15" rx="3" fill="#16a34a" />
+          <rect x="19" y="19" width="15" height="15" rx="3" fill="#eab308" />
+          <rect x="2" y="19" width="15" height="15" rx="3" fill="#2563eb" />
+          <circle cx="18" cy="18" r="5" fill="#fafaf9" stroke="#0f172a" stroke-width="2" />
+        </svg>
+        <div>
+          <h1 class="brand-title">Ludo Classic</h1>
+          <p class="brand-subtitle">Lightweight tabletop multiplayer</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-ghost" id="open-rules-btn">Rules</button>
+      </div>
+    </header>
+
+    <main class="home-wizard">
+      <!-- Resume banner for an unfinished local Pass & Play match -->
+      <div id="resume-banner" class="resume-banner hidden">
+        <div>
+          <strong>Unfinished Pass &amp; Play match saved</strong>
+          <p class="muted" id="resume-summary">Resume where you left off.</p>
+        </div>
+        <div class="resume-actions">
+          <button type="button" class="btn btn-secondary" id="resume-game-btn">Resume</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="discard-game-btn">Discard</button>
+        </div>
+      </div>
+
+      <!-- Step 1: Primary Mode Selection -->
+      <section id="home-mode-step" class="wizard-step" aria-label="Choose Game Mode">
+        <div class="wizard-intro">
+          <h2>Choose how you want to play</h2>
+          <p class="muted">Play together on one device or create a private online room with friends.</p>
+        </div>
+        <div class="mode-choice-grid">
+          <button type="button" class="card choice-card" id="choose-local-btn">
+            <span class="badge badge-accent">Offline · Same Device</span>
+            <h3>Pass &amp; Play</h3>
+            <p class="muted">Play classic 2–4 player Ludo locally by passing one phone, tablet, or computer.</p>
+            <span class="choice-cta">Set Up Local Match &rarr;</span>
+          </button>
+
+          <button type="button" class="card choice-card" id="choose-online-btn">
+            <span class="badge badge-accent">Online · Friends Room</span>
+            <h3>Play Online</h3>
+            <p class="muted">Create a private room with a shareable link or join a friend's room with a code.</p>
+            <span class="choice-cta">Create or Join Room &rarr;</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Step 2A: Pass & Play Setup -->
+      <section id="local-setup-step" class="card wizard-step hidden" aria-labelledby="pass-play-heading">
+        <div class="step-header">
+          <button type="button" class="btn btn-ghost btn-sm" id="local-back-btn">&larr; Back</button>
+          <div>
+            <h2 id="pass-play-heading">Pass &amp; Play Setup</h2>
+            <p class="muted">Choose player count, names, and starting corners.</p>
+          </div>
+        </div>
+
+        <form id="local-setup-form" class="setup-form">
+          <div class="field-group">
+            <span class="field-label">Number of Players</span>
+            <div class="segmented" role="radiogroup" aria-label="Number of Players" id="player-count-group">
+              <button type="button" class="seg-btn" data-count="2" aria-pressed="false">2 Players</button>
+              <button type="button" class="seg-btn" data-count="3" aria-pressed="false">3 Players</button>
+              <button type="button" class="seg-btn active" data-count="4" aria-pressed="true">4 Players</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="field-row">
+              <span class="field-label">Players &amp; Colours</span>
+              <span class="field-hint">Tap a colour swatch to swap corners</span>
+            </div>
+            <div id="player-slots" class="player-slots"></div>
+          </div>
+
+          <div class="field-group">
+            <label class="toggle-row" for="timer-toggle">
+              <div>
+                <span class="toggle-title">30s Turn Timer</span>
+                <span class="field-hint">4 missed turns forfeits the match</span>
+              </div>
+              <input type="checkbox" id="timer-toggle" class="switch-input" checked />
+            </label>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block">Start Pass &amp; Play</button>
+        </form>
+      </section>
+
+      <!-- Step 2B: Play Online (Create or Join) -->
+      <section id="online-step" class="card wizard-step hidden" aria-labelledby="online-heading">
+        <div class="step-header">
+          <button type="button" class="btn btn-ghost btn-sm" id="online-back-btn">&larr; Back</button>
+          <div>
+            <h2 id="online-heading">Play Online</h2>
+            <p class="muted" id="online-subtitle">Create a new room or join an existing one.</p>
+          </div>
+        </div>
+
+        <!-- 2B.1: Choose Create vs Join -->
+        <div id="online-choice-view" class="online-choice-grid">
+          <button type="button" class="choice-subcard" id="choose-create-btn">
+            <h3>Create Room</h3>
+            <p class="muted">Enter your name, create a room, and share the invite link with friends.</p>
+            <span class="choice-cta">Create &rarr;</span>
+          </button>
+
+          <button type="button" class="choice-subcard" id="choose-join-btn">
+            <h3>Join Room</h3>
+            <p class="muted">Enter your name and a friend's room code to enter the lobby.</p>
+            <span class="choice-cta">Join &rarr;</span>
+          </button>
+        </div>
+
+        <!-- 2B.2: Create Room Form -->
+        <form id="create-room-form" class="setup-form hidden">
+          <div class="field-group">
+            <label class="field-label" for="create-display-name">Your Name</label>
+            <input
+              type="text"
+              id="create-display-name"
+              class="text-input"
+              maxlength="20"
+              placeholder="Enter your display name"
+              autocomplete="nickname"
+            />
+          </div>
+
+          <div class="field-group">
+            <div class="field-row">
+              <span class="field-label">Room Size</span>
+              <span class="field-hint">30s turn timer enabled</span>
+            </div>
+            <div class="segmented" role="radiogroup" aria-label="Online max players" id="online-max-group">
+              <button type="button" class="seg-btn" data-count="2" aria-pressed="false">2 Players</button>
+              <button type="button" class="seg-btn" data-count="3" aria-pressed="false">3 Players</button>
+              <button type="button" class="seg-btn active" data-count="4" aria-pressed="true">4 Players</button>
+            </div>
+          </div>
+
+          <p id="create-room-error" class="form-error hidden" role="alert"></p>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block" id="create-room-btn">
+            Create Room &amp; Get Share Link
+          </button>
+        </form>
+
+        <!-- 2B.3: Join Room Form -->
+        <form id="join-room-form" class="setup-form hidden">
+          <div class="field-group">
+            <label class="field-label" for="join-display-name">Your Name</label>
+            <input
+              type="text"
+              id="join-display-name"
+              class="text-input"
+              maxlength="20"
+              placeholder="Enter your display name"
+              autocomplete="nickname"
+            />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="join-room-code">Room Code or Invite Link</label>
+            <input
+              type="text"
+              id="join-room-code"
+              class="text-input code-input"
+              placeholder="E.G. K7M4P2"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+
+          <p id="join-room-error" class="form-error hidden" role="alert"></p>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block" id="join-room-btn">
+            Join Game Lobby
+          </button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="rules-modal" class="modal" aria-labelledby="rules-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="rules-title">Classic Ludo Rules</h2>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal aria-label="Close rules">&times;</button>
+      </div>
+      <div class="modal-body rules-content">
+        <ul>
+          <li><strong>Token Entry:</strong> Roll a <code>6</code> to move a token out of your home yard onto your start square.</li>
+          <li><strong>Bonus Rolls:</strong> Rolling a <code>6</code> or capturing an opponent token awards an extra roll.</li>
+          <li><strong>Three Consecutive 6s:</strong> Rolling a <code>6</code> three times in a row immediately forfeits your turn.</li>
+          <li><strong>Auto-Move:</strong> If you have only <strong>1 legal move</strong>, the system plays it automatically.</li>
+          <li><strong>8 Safe Squares:</strong> The 4 coloured start squares and 4 star squares protect all tokens on them.</li>
+          <li><strong>Blockades:</strong> 2+ same-colour tokens stacked on a square cannot be captured; opponents landing there coexist with no bonus roll.</li>
+          <li><strong>Home Path &amp; Winning:</strong> No capture needed to enter your home column. Exact roll required to finish. Game continues until all places (1st, 2nd, 3rd...) are finalized.</li>
+          <li><strong>Turn Timer:</strong> 30 seconds per turn (optional in Pass &amp; Play). 4 missed turns forfeits the game.</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-modal>Got It</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

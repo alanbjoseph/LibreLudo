@@ -1,0 +1,9 @@
+# Supabase configuration for Ludo V1
+
+[auth]
+enable_anonymous_sign_ins = true
+
+[functions.game-action]
+# Verified inside the Edge Function via supabaseUser.auth.getUser() so both
+# legacy JWTs and modern sb_publishable_ / asymmetric ECC tokens work seamlessly.
+verify_jwt = false

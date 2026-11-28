@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ludo Classic — Waiting Lobby</title>
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body data-page="lobby">
+  <div class="app-shell lobby-shell">
+    <header class="topbar topbar-compact">
+      <div class="topbar-left">
+        <a href="../index.html" class="btn btn-ghost btn-sm">&larr; Home</a>
+        <span class="mode-pill">Online Lobby</span>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="open-rules-btn">Rules</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="lobby-loading-card" class="card">
+        <h2>Connecting to room...</h2>
+        <p class="muted">Checking room status and restoring session.</p>
+      </section>
+
+      <section id="lobby-error-card" class="card hidden">
+        <h2 id="lobby-error-title">Room Unavailable</h2>
+        <p class="muted" id="lobby-error-message"></p>
+        <div class="modal-footer">
+          <a href="../index.html" class="btn btn-primary">Back to Home</a>
+        </div>
+      </section>
+
+      <section id="lobby-join-card" class="card lobby-card hidden">
+        <div>
+          <span class="badge badge-accent">You're Invited</span>
+          <h2 id="invite-heading">Join Room</h2>
+          <p class="muted" id="invite-summary"></p>
+        </div>
+        <form id="invite-join-form" class="setup-form">
+          <div class="field-group">
+            <label class="field-label" for="invite-display-name">Your Display Name</label>
+            <input
+              type="text"
+              id="invite-display-name"
+              class="text-input"
+              maxlength="20"
+              placeholder="Enter your name"
+              required
+            />
+          </div>
+          <p id="invite-join-error" class="form-error hidden" role="alert"></p>
+          <button type="submit" class="btn btn-primary btn-lg btn-block" id="invite-join-btn">
+            Join Lobby
+          </button>
+        </form>
+      </section>
+
+      <section id="lobby-main-card" class="card lobby-card hidden">
+        <div class="room-code-box">
+          <div>
+            <span class="field-hint">Shareable Room Code</span>
+            <div class="room-code-value" id="lobby-room-code">------</div>
+          </div>
+          <div class="lobby-share-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="share-link-btn">Share Link</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="copy-link-btn">Copy Link</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="copy-code-btn">Copy Code</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-row">
+            <span class="field-label" id="lobby-player-count-label">Players</span>
+            <span class="field-hint" id="lobby-timer-label">30s turn timer</span>
+          </div>
+          <div id="lobby-players-list" class="lobby-players-list"></div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Choose Your Colour</span>
+          <div id="lobby-colour-picker" class="colour-picker-row"></div>
+        </div>
+
+        <p id="lobby-action-error" class="form-error hidden" role="alert"></p>
+
+        <div class="lobby-footer">
+          <button type="button" class="btn btn-ghost" id="leave-lobby-btn">Leave Room</button>
+          <div id="lobby-host-controls">
+            <button type="button" class="btn btn-primary btn-lg" id="start-match-btn" disabled>
+              Start Match
+            </button>
+          </div>
+          <p id="lobby-waiting-note" class="muted hidden">Waiting for host to start the match...</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="rules-modal" class="modal" aria-labelledby="rules-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="rules-title">Classic Ludo Rules</h2>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal aria-label="Close rules">&times;</button>
+      </div>
+      <div class="modal-body rules-content">
+        <ul>
+          <li><strong>Token Entry:</strong> Roll a <code>6</code> to move a token out of your home yard onto your start square.</li>
+          <li><strong>Bonus Rolls:</strong> Rolling a <code>6</code> or capturing an opponent token awards an extra roll.</li>
+          <li><strong>Three Consecutive 6s:</strong> Rolling a <code>6</code> three times in a row immediately forfeits your turn.</li>
+          <li><strong>Auto-Move:</strong> If you have only <strong>1 legal move</strong>, the system plays it automatically.</li>
+          <li><strong>8 Safe Squares:</strong> The 4 coloured start squares and 4 star squares protect all tokens on them.</li>
+          <li><strong>Blockades:</strong> 2+ same-colour tokens stacked on a square cannot be captured; opponents landing there coexist with no bonus roll.</li>
+          <li><strong>Home Path &amp; Winning:</strong> No capture needed to enter your home column. Exact roll required to finish. Game continues until all places (1st, 2nd, 3rd...) are finalized.</li>
+          <li><strong>Turn Timer:</strong> 30 seconds per turn. 4 missed turns forfeits the game.</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-modal>Got It</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="../js/main.js"></script>
+</body>
+</html>
